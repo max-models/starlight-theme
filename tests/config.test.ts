@@ -156,6 +156,39 @@ describe('defineDocs', () => {
 	});
 });
 
+describe('source references for non-Python projects', () => {
+	const remarkPlugins = (options: Any = {}) => build(options).config.markdown.processor.options.remarkPlugins as any[];
+	const sourceRefs = (plugins: any[]) => plugins.find((plugin) => Array.isArray(plugin) && plugin[1]?.source);
+
+	it('are off by default', () => {
+		expect(sourceRefs(remarkPlugins())).toBeUndefined();
+	});
+
+	it('are added by cpp, pointing at the site\'s repository and the folder above docs/', () => {
+		const [, options] = sourceRefs(remarkPlugins({ cpp: true }));
+		expect(options.source).toEqual({ url: 'https://github.com/max-models/simgeometry', host: 'github', label: 'GitHub' });
+		expect(options.branch).toBe('devel');
+		expect(options.root).toBe(join(process.cwd(), '..'));
+	});
+
+	it('take another root, and the forge of the source option', () => {
+		const [, options] = sourceRefs(
+			remarkPlugins({ cpp: { root: '../code' }, source: { url: 'https://gitlab.example.org/g/r' }, branch: 'main' })
+		);
+		expect(options.root).toBe(join(process.cwd(), '../code'));
+		expect(options.source.host).toBe('gitlab');
+		expect(options.branch).toBe('main');
+	});
+
+	it('come after the theme\'s plugins and before the site\'s own', () => {
+		const own = () => () => {};
+		const plugins = remarkPlugins({ cpp: true, remarkPlugins: [own] });
+		expect(plugins.indexOf(own)).toBe(plugins.length - 1);
+		expect(plugins.findIndex((plugin) => Array.isArray(plugin))).toBeLessThan(plugins.indexOf(own));
+		expect(remarkPlugins({ remarkPlugins: [own] }).at(-1)).toBe(own);
+	});
+});
+
 describe('stable and dev builds', () => {
 	it('serves the dev build at <repo>/dev/ and moves its content links there', () => {
 		vi.stubEnv('DOCS_CHANNEL', 'dev');
