@@ -94,6 +94,8 @@ Other options:
 | `projects` | The "Projects" menu of the header: by default loaded in the browser from `projectsUrl`, with the list in `lib/projects.ts` until it loads; a list of the site's own (not loaded), or `false` to hide it |
 | `projectsUrl` | The JSON list the menu loads, default `https://max-models.github.io/projects.json`; `false` keeps the built-in list |
 | `launch` | `['colab', 'binder']`: buttons on the notebook pages that run the notebook there |
+| `cpp` | `true` or `{ root }` for a project whose code is not Python (C++, Fortran, ...): `ref:` links and `snippet=` code blocks that read the source, checked at build time (see [Code references](#code-references)). `root` is the folder the paths are relative to, default the one above `docs/`. Leave out `pythonPackage` and `crossref: false` for no Python parts |
+| `remarkPlugins` | Remark plugins for every Markdown and MDX page, after the theme's own (and after the code references) |
 | `math` | `{ macros: { '\\vect': '\\boldsymbol{#1}' } }`: KaTeX macros for every page, also in the formulas of Plotly figures |
 | `logo` | Starlight's logo, e.g. `{ src: './src/assets/logo.svg' }`; without one the title has the max-models wave before it, `false` for neither. The favicon is the max-models one unless `public/favicon.svg` exists or `starlight.favicon` is set |
 | `release` | The line naming the latest release above the hero's title: from the GitHub releases by default, from PyPI with `{ pypi: 'distribution-name' }`, `false` for none |
@@ -379,6 +381,43 @@ shows the dark variant in dark mode and the image in light mode, switched with t
 `lib/dark-images.ts`). Pages write the image once; a figure script writes both files, e.g. a
 Matplotlib figure drawn a second time in a dark style with a transparent background. Images
 without a `.dark` variant, site paths (`/…`) and remote images are shown as they are.
+
+### Code references
+
+For a project whose code is C++ (or Fortran, ...), `cpp: true` turns on two things for every page. Both
+read the source when the docs are built, so they cannot go stale, and both fail the build when the code
+they name is gone.
+
+A `ref:` in inline code is a link to the definition of a function or class, with the line found by
+searching for it:
+
+```md
+`PICLoop::loop` is at `ref:modules/pic/src/Pic.cpp#PICLoop::loop`.
+```
+
+renders as a link `Pic.cpp:316` (the full path and symbol are its tooltip) to `Pic.cpp#L316` in the
+repository, on the branch of the `branch` option (the `source` option sets the forge). Without a symbol,
+`ref:path` links to the file.
+
+A code block with `snippet=` shows the definition itself, read from the source, titled with its file and
+line; the text inside the block is ignored:
+
+````md
+```cpp snippet="modules/pic/src/Pic.cpp#PICFunctions::oneLoop"
+```
+
+```cpp snippet="modules/pic/src/PicComputation2DCartesian.cpp#borisLeapFrog2DCartesian" from="for (auto k"
+```
+````
+
+`from="text"` keeps the block that starts at the first line containing the text, to its closing brace;
+`lines="1-6"` keeps those lines of the definition (1 is the signature). Snippets are limited to 80 lines.
+
+A symbol is a function, or a class, struct, union or enum, whose definition starts in column 0, as clang-format
+leaves it (namespaces not indented). `#symbol@2` takes the second match, for overloads, and a symbol with an
+argument prefix such as `to_json(json& j, const Collision&` is matched as written. Methods defined inside a class
+body are not found: refer to the class. Braces are counted to find the end of a block, so braces in string or
+character literals can confuse it.
 
 ### Plotly figures
 

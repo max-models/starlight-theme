@@ -11,7 +11,7 @@
 // DOCS_CHANNEL=stable|dev (set by the docs workflow when it builds both) serves the dev build at
 // <repo>/dev/ and adds a stable/dev switch; the stable build links its sources to DOCS_STABLE_BRANCH.
 import { dirname, relative, resolve, sep } from 'node:path';
-import { unified } from '@astrojs/markdown-remark';
+import { unified, type UnifiedProcessorOptions } from '@astrojs/markdown-remark';
 import starlight from '@astrojs/starlight';
 import type { StarlightUserConfig } from '@astrojs/starlight/types';
 import type { AstroUserConfig } from 'astro';
@@ -35,6 +35,7 @@ import {
 import theme, { type LaunchService, type NavLink, type Versions } from './plugin.ts';
 import { dependencyProjects, inventoryUrl, projects as defaultProjects, type Project } from './projects.ts';
 import { remarkDarkImages } from './dark-images.ts';
+import { remarkSourceRefs } from './source-refs.ts';
 import { rehypeRebase } from './rebase.ts';
 import { blobUrl, editUrl, pydocsSourceLink, resolveSource, type SourceOptions } from './source.ts';
 
@@ -76,6 +77,15 @@ export interface DocsOptions {
 	 * installed in the project's Python.
 	 */
 	methodcard?: boolean | MethodcardOptions;
+	/**
+	 * A project whose code is not Python (C++, Fortran, ...): `ref:` links to a definition in the source
+	 * and `snippet=` code blocks read from it (see lib/source-refs.ts), checked when the docs are built.
+	 * Paths are relative to `root`, by default the folder above docs/ (that of `pyproject`). Leave out
+	 * `pythonPackage` for no API reference.
+	 */
+	cpp?: boolean | { root?: string };
+	/** Remark plugins for every Markdown and MDX page, after the theme's own. */
+	remarkPlugins?: UnifiedProcessorOptions['remarkPlugins'];
 	/** Sphinx inventories for cross-references. Default Python and NumPy. */
 	inventories?: PydocsUserConfig['inventories'];
 	/**
@@ -266,6 +276,13 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 		])
 	);
 
+	const remarkPlugins: NonNullable<UnifiedProcessorOptions['remarkPlugins']> = [remarkMath, remarkDarkImages];
+	if (options.cpp && source) {
+		const sourceRoot = typeof options.cpp === 'object' && options.cpp.root ? resolve(options.cpp.root) : root;
+		remarkPlugins.push([remarkSourceRefs, { root: sourceRoot, source, branch: sourceBranch }]);
+	}
+	remarkPlugins.push(...(options.remarkPlugins ?? []));
+
 	const rehypePlugins: RehypePlugins = [[rehypeKatex, { macros: options.math?.macros ?? {} }]];
 	// the dev build: content links to /<repo>/... into /<repo>/dev/ (before the link check)
 	if (versions?.current === 'dev') rehypePlugins.push([rehypeRebase, { from: versions.stable, to: versions.dev }]);
@@ -277,7 +294,7 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 			// $...$ and $$...$$ math in Markdown and MDX pages, rendered with KaTeX at build time
 			processor: unified({
 				// an image x.png with an x.dark.png next to it shows that in dark mode (lib/dark-images.ts)
-				remarkPlugins: [remarkMath, remarkDarkImages],
+				remarkPlugins,
 				rehypePlugins,
 			}),
 		},
