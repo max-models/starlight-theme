@@ -181,8 +181,8 @@ import StartHere from '@max-models/starlight-theme/components/StartHere.astro';
 
 - Type: Source Sans 3 for the text, Source Serif 4 for the headings, Source Code Pro for code,
   bundled with the theme (fontsource), so every reader sees the same.
-- Running text stops at `--mm-measure` (72ch); code blocks, figures and tables take the full width
-  of the column. A site can set `--mm-measure` in its own `customCss`.
+- Running text, code blocks, figures and tables all take the full width of the column (between
+  the sidebar and "On this page").
 - Figures with a caption (`<PlotlyFigure caption="..." />`, `<NotebookImage caption="..." />`)
   are numbered on each page, "Figure 1.", as in a paper; figures have no box around them.
 - Code blocks have a hairline frame and the language in the corner; shell commands get a plain
