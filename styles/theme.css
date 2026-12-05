@@ -40,8 +40,6 @@
 	--sl-font: 'Source Sans 3 Variable', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 	--sl-font-mono: 'Source Code Pro Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--mm-font-headings: 'Source Serif 4 Variable', 'Iowan Old Style', Charter, Georgia, serif;
-	/* the longest line of running text */
-	--mm-measure: 72ch;
 
 	/* the data palette of figures (PlotlyFigure), after Okabe and Ito: colour-blind safe, in the
 	   order of their palette, lighter in dark mode */
@@ -138,20 +136,11 @@ h1#_top,
 	border-color: var(--sl-color-text-accent);
 }
 
-/*
- * Running text at a readable length. The column itself spans the space between the sidebar and
- * "On this page" (below), so code, figures and tables still get the full width.
- */
-.sl-markdown-content > :is(p, ul, ol, dl, blockquote, details, .sl-heading-wrapper, h2, h3, h4, h5, h6) {
-	max-inline-size: var(--mm-measure);
-}
-
 /* numbered figure captions, as in a paper (PlotlyFigure, NotebookImage) */
 .sl-markdown-content {
 	counter-reset: mm-figure;
 }
 .mm-caption {
-	max-inline-size: var(--mm-measure);
 	margin-top: 0.5rem;
 	color: var(--sl-color-gray-2);
 	font-size: var(--sl-text-sm);
