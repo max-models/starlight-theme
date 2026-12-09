@@ -4,8 +4,11 @@
 // plasma-plots' `plasma_plots.hero`, coloured by the classes below), otherwise streamlines of the flow
 // past a cylinder in the accent colour, a different one per site (seeded by the site title);
 // `heroBackground` in the frontmatter sets an image instead, or `false` for none. The animations
-// stand still for readers who prefer reduced motion. Above the title, the latest release (lib/release.ts); below the buttons,
-// `heroInstall` from the frontmatter as a command to copy. The theme plugin replaces Hero with this one.
+// stand still for readers who prefer reduced motion; on small screens the picture is a band above the
+// title. Above the title, the site's name when the headline is something else (`hero.title`) and
+// the latest release (lib/release.ts); below the buttons, `heroInstall` from the frontmatter as a
+// command to copy. Starlight's own 404 page gets no picture and the nav links to start from. The
+// theme plugin replaces Hero with this one.
 import { Image } from 'astro:assets';
 import config from 'virtual:starlight/user-config';
 import DraftContentNotice from 'virtual:starlight/components/DraftContentNotice';
@@ -13,14 +16,23 @@ import { LinkButton } from '@astrojs/starlight/components';
 import theme from 'virtual:starlight-theme/config';
 import { heroPattern } from '../lib/hero-pattern.ts';
 import { latestRelease } from '../lib/release.ts';
+import { withBase } from '../utils/base';
 
-const { data } = Astro.locals.starlightRoute.entry;
-const { title = data.title, tagline, image, actions = [] } = data.hero || {};
-const { heroBackground: background, heroInstall: install } = data as {
+const { entry } = Astro.locals.starlightRoute;
+const { data } = entry;
+// Starlight's own 404 page (a site's src/content/docs/404.md keeps its hero): no picture, and the
+// sections of the site to start from
+const notFound = entry.id === '404' && !entry.body;
+const { title = notFound ? 'Page not found' : data.title, image, actions = [] } = data.hero || {};
+const tagline = notFound
+	? 'It may have moved in a recent release. Search the docs, or start from one of these pages:'
+	: data.hero?.tagline;
+const { heroBackground: frontmatterBackground, heroInstall: install } = data as {
 	heroBackground?: ImageMetadata | { dark: ImageMetadata; light: ImageMetadata } | false;
 	heroInstall?: string;
 };
-const release = await latestRelease(theme.release);
+const background = notFound ? false : frontmatterBackground;
+const release = notFound ? null : await latestRelease(theme.release);
 
 const imageAttrs = {
 	loading: 'eager' as const,
@@ -49,6 +61,8 @@ const figures = import.meta.glob<string>('/src/assets/hero.svg', { query: '?raw'
 const figure = background === undefined ? Object.values(figures)[0] : undefined;
 
 const siteTitle = typeof config.title === 'string' ? config.title : Object.values(config.title)[0];
+// a headline that is not the site's name gets the name above it
+const label = notFound ? '404' : title !== siteTitle ? siteTitle : undefined;
 const pattern = background === undefined && !figure ? heroPattern(siteTitle ?? data.title) : undefined;
 const backgrounds = background ? ('dark' in background ? [background.dark, background.light] : [background]) : [];
 ---
@@ -100,10 +114,15 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 	<div class="sl-flex stack">
 		<div class="sl-flex copy">
 			{
-				release && (
-					<a class="release" href={release.href}>
-						Release {release.version}
-					</a>
+				(label || release) && (
+					<p class="eyebrow">
+						{label && <span class="label">{label}</span>}
+						{release && (
+							<a class="release" href={release.href}>
+								Release {release.version}
+							</a>
+						)}
+					</p>
 				)
 			}
 			<h1 id="_top" data-page-title set:html={title} />
@@ -120,6 +139,17 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 						</LinkButton>
 					))}
 				</div>
+			)
+		}
+		{
+			notFound && theme.nav.length > 0 && (
+				<ul class="starts">
+					{theme.nav.map((link) => (
+						<li>
+							<a href={withBase(link.link)}>{link.label}</a>
+						</li>
+					))}
+				</ul>
 			)
 		}
 		{
@@ -186,8 +216,9 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		/* faint behind the text on small screens */
-		opacity: 0.35;
+		/* on small screens a band above the title, fading out before the text */
+		opacity: 0.6;
+		mask-image: linear-gradient(to bottom, #000 0, #000 18%, transparent 42%);
 	}
 
 	.streamlines {
@@ -223,16 +254,21 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		margin-inline: auto;
 	}
 
+	/* room for the picture's band above the title on small screens */
+	.hero.has-backdrop {
+		padding-top: 10rem;
+	}
+
 	.stack {
 		flex-direction: column;
 		gap: clamp(1.5rem, calc(1.5rem + 1vw), 2rem);
-		text-align: center;
+		text-align: start;
 	}
 
 	.copy {
 		flex-direction: column;
 		gap: 1rem;
-		align-items: center;
+		align-items: flex-start;
 	}
 
 	.copy > * {
@@ -244,7 +280,9 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		font-size: clamp(var(--sl-text-4xl), calc(0.25rem + 6vw), var(--sl-text-6xl));
 		line-height: var(--sl-line-height-headings);
 		font-weight: 600;
+		letter-spacing: -0.01em;
 		color: var(--sl-color-white);
+		text-wrap: balance;
 	}
 
 	.tagline {
@@ -254,9 +292,26 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 	}
 
 	.actions {
-		gap: 1rem 2rem;
+		gap: 0.75rem 1.5rem;
 		flex-wrap: wrap;
-		justify-content: center;
+		justify-content: flex-start;
+		align-items: center;
+	}
+
+	.eyebrow {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 1rem;
+		margin: 0;
+	}
+
+	.label {
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--sl-color-text-accent);
 	}
 
 	.release {
@@ -265,13 +320,26 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 		color: var(--sl-color-gray-3);
 		text-decoration: none;
 	}
+
+	.starts {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.starts a {
+		font-weight: 600;
+		color: var(--sl-color-text-accent);
+	}
 	.release:hover {
 		color: var(--sl-color-text-accent);
 		text-decoration: underline;
 	}
 
 	.install {
-		align-self: center;
+		align-self: flex-start;
 		align-items: center;
 		gap: 0.75rem;
 		max-width: 100%;
@@ -318,20 +386,8 @@ const backgrounds = background ? ('dark' in background ? [background.dark, backg
 			width: min(100%, 25rem);
 		}
 
-		.stack {
-			text-align: start;
-		}
-
-		.copy {
-			align-items: flex-start;
-		}
-
-		.actions {
-			justify-content: flex-start;
-		}
-
-		.install {
-			align-self: flex-start;
+		.hero.has-backdrop {
+			padding-top: clamp(3rem, calc(1rem + 10vmin), 8rem);
 		}
 
 		/* full strength on the right, fading out behind the text on the left */

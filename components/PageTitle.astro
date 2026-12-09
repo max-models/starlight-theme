@@ -1,0 +1,61 @@
+---
+// The top of a page, as in a paper: the sidebar groups that hold it as a breadcrumb, the title, and
+// the page's `description` as a lede under it (lib/route-tweaks.ts, `ledeOf`: not where the text
+// repeats it). The theme plugin replaces Starlight's PageTitle with this one.
+import { breadcrumb, ledeOf } from '../lib/route-tweaks.ts';
+
+const PAGE_TITLE_ID = '_top';
+const { entry, sidebar } = Astro.locals.starlightRoute;
+const trail = breadcrumb(sidebar as Parameters<typeof breadcrumb>[0]);
+const { title, description } = entry.data;
+const lede = ledeOf(description, entry.body);
+---
+
+{
+	trail.length > 0 && (
+		<p class="trail" aria-label="Section">
+			{trail.map((label, index) => (
+				<>
+					{index > 0 && <span aria-hidden="true">/</span>}
+					<span>{label}</span>
+				</>
+			))}
+		</p>
+	)
+}
+<h1 id={PAGE_TITLE_ID}>{title}</h1>
+{lede && <p class="lede">{lede}</p>}
+
+<style>
+	@layer starlight.core {
+		.trail {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 0.5rem;
+			margin: 1rem 0 0;
+			font-size: var(--sl-text-sm);
+			color: var(--sl-color-gray-2);
+		}
+		.trail span[aria-hidden] {
+			color: var(--sl-color-gray-4);
+		}
+		h1 {
+			margin-top: 1rem;
+			font-size: var(--sl-text-h1);
+			line-height: var(--sl-line-height-headings);
+			font-weight: 600;
+			color: var(--sl-color-white);
+		}
+		.trail + h1 {
+			margin-top: 0.4rem;
+		}
+		.lede {
+			margin-top: 0.75rem;
+			max-width: var(--mm-measure);
+			font-size: var(--sl-text-lg);
+			line-height: 1.5;
+			color: var(--sl-color-gray-2);
+			text-wrap: pretty;
+		}
+	}
+</style>

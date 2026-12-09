@@ -1,0 +1,74 @@
+---
+// One icon button for the colour scheme instead of Starlight's "Light ▾" menu: a click moves
+// light → dark → auto (the reader's system setting) → light. It keeps Starlight's storage
+// (`starlight-theme` in localStorage, '' for auto) and the `starlight-theme-select` element, whose
+// `svg.label-icon` ThemeProvider's updatePickers swaps for the current scheme's icon. The theme
+// plugin replaces ThemeSelect with this one.
+import { Icon } from '@astrojs/starlight/components';
+---
+
+<starlight-theme-select>
+	<button type="button" class="scheme" aria-label="Colour scheme">
+		<Icon name="laptop" class="label-icon" size="1.15rem" />
+	</button>
+</starlight-theme-select>
+
+{/* inlined, as Starlight's, so the icon is right before the page paints */}
+<script is:inline>
+	StarlightThemeProvider.updatePickers();
+</script>
+
+<script>
+	type Theme = 'auto' | 'dark' | 'light';
+	const storageKey = 'starlight-theme';
+	const names: Record<Theme, string> = { light: 'Light', dark: 'Dark', auto: 'Same as the system' };
+	const next: Record<Theme, Theme> = { light: 'dark', dark: 'auto', auto: 'light' };
+
+	const parseTheme = (theme: unknown): Theme => (theme === 'dark' || theme === 'light' ? theme : 'auto');
+	const loadTheme = (): Theme => parseTheme(typeof localStorage !== 'undefined' && localStorage.getItem(storageKey));
+	const systemTheme = (): 'dark' | 'light' => (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+
+	function apply(theme: Theme): void {
+		StarlightThemeProvider.updatePickers(theme);
+		document.documentElement.dataset.theme = theme === 'auto' ? systemTheme() : theme;
+		if (typeof localStorage !== 'undefined') localStorage.setItem(storageKey, theme === 'auto' ? '' : theme);
+		for (const button of document.querySelectorAll<HTMLButtonElement>('starlight-theme-select button.scheme')) {
+			const label = `Colour scheme: ${names[theme]}. Switch to ${names[next[theme]].toLowerCase()}`;
+			button.setAttribute('aria-label', label);
+			button.title = label;
+		}
+	}
+
+	matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+		if (loadTheme() === 'auto') apply('auto');
+	});
+
+	class ThemeButton extends HTMLElement {
+		constructor() {
+			super();
+			apply(loadTheme());
+			this.querySelector('button')?.addEventListener('click', () => apply(next[loadTheme()]));
+		}
+	}
+	customElements.define('starlight-theme-select', ThemeButton);
+</script>
+
+<style>
+	.scheme {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: 2.25rem;
+		height: 2.25rem;
+		padding: 0;
+		border: 0;
+		border-radius: 0.25rem;
+		background: none;
+		color: var(--sl-color-gray-2);
+		cursor: pointer;
+	}
+	.scheme:hover {
+		color: var(--sl-color-white);
+		background: var(--sl-color-gray-6);
+	}
+</style>

@@ -1,12 +1,15 @@
-// The look of the example site: the home page, a docs page and the gallery, in both colour schemes
-// and on a phone. The release line is removed (it comes from GitHub at build time, when GitHub
-// answers) and the hero's tracer dots are stopped at their start.
+// The look of the example site: the home page, a docs page, the gallery, a notebook and the 404
+// page, in both colour schemes, and the home and a docs page on a phone. The release line is
+// removed (it comes from GitHub at build time, when GitHub answers) and the hero's tracer dots are
+// stopped at their start.
 import { expect, test, type Page } from '@playwright/test';
 
 const pages = [
 	{ name: 'home', path: '/starlight-theme/' },
 	{ name: 'installation', path: '/starlight-theme/getting-started/installation/' },
 	{ name: 'gallery', path: '/starlight-theme/examples/' },
+	{ name: 'notebook', path: '/starlight-theme/tutorials/first-steps/' },
+	{ name: 'not-found', path: '/starlight-theme/no-such-page/' },
 ];
 
 async function open(page: Page, path: string, scheme: 'light' | 'dark') {
@@ -31,8 +34,10 @@ for (const scheme of ['light', 'dark'] as const) {
 	}
 }
 
-test('installation, phone', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
-	await open(page, '/starlight-theme/getting-started/installation/', 'light');
-	await expect(page).toHaveScreenshot('installation-phone.png');
-});
+for (const { name, path } of pages.slice(0, 2)) {
+	test(`${name}, phone`, async ({ page }) => {
+		await page.setViewportSize({ width: 390, height: 844 });
+		await open(page, path, 'light');
+		await expect(page).toHaveScreenshot(`${name}-phone.png`);
+	});
+}

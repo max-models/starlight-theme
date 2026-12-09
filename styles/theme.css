@@ -41,6 +41,13 @@
 	--sl-font-mono: 'Source Code Pro Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 	--mm-font-headings: 'Source Serif 4 Variable', 'Iowan Old Style', Charter, Georgia, serif;
 
+	/* the measure of running text, as in a book: paragraphs, lists and headings stop here, code,
+	   figures, tables and formulas take the whole column */
+	--mm-measure: 46rem;
+	/* code on a sheet a step lighter than the page, its output a step darker */
+	--mm-code-bg: #0b1a25;
+	--mm-output-bg: #0e1f2a;
+
 	/* the data palette of figures (PlotlyFigure), after Okabe and Ito: colour-blind safe, in the
 	   order of their palette, lighter in dark mode */
 	--mm-data-1: #4fa8e0;
@@ -77,6 +84,9 @@
 	--sl-color-gray-7: #efece3;
 	--sl-color-black: #fbf9f3;
 
+	--mm-code-bg: #fdfcf8;
+	--mm-output-bg: #efebe0;
+
 	--mm-data-1: #0072b2;
 	--mm-data-2: #c98a00;
 	--mm-data-3: #009e73;
@@ -110,32 +120,6 @@ h1#_top,
 	letter-spacing: 0;
 }
 
-/*
- * Starlight's cards without the coloured icon tiles (orange, purple, green, red in turn): a
- * hairline box, the icon in the accent colour.
- */
-.card,
-.card:nth-child(n) {
-	--sl-card-border: transparent;
-	--sl-card-bg: transparent;
-	border-color: var(--sl-color-hairline-light);
-	background-color: transparent;
-	padding: 1.25rem 1.5rem;
-}
-.card .icon {
-	padding: 0;
-	color: var(--sl-color-text-accent);
-}
-.sl-link-card {
-	border-color: var(--sl-color-hairline-light);
-	border-radius: 0.25rem;
-	box-shadow: none;
-}
-.sl-link-card:hover {
-	background: transparent;
-	border-color: var(--sl-color-text-accent);
-}
-
 /* numbered figure captions, as in a paper (PlotlyFigure, NotebookImage) */
 .sl-markdown-content {
 	counter-reset: mm-figure;
@@ -153,51 +137,78 @@ h1#_top,
 	color: var(--sl-color-text);
 }
 
-/* the sidebar's group labels small and letter-spaced, so the pages under them stand out */
-.sidebar-content .group-label .large {
-	font-size: var(--sl-text-xs);
-	font-weight: 600;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	color: var(--sl-color-gray-3);
-}
-
 /*
- * Code blocks: the language in the top corner (it gives way to the copy button on hover); the
- * frames themselves are set in lib/plugin.ts (expressiveCode).
+ * The sidebar: the group labels small and in sentence case, no guide line along the nested pages,
+ * and the current page on a tinted ground rather than a filled block or a coloured bar.
  */
-.expressive-code .frame:not(.has-title):not(.is-terminal) pre[data-language]::before {
-	content: attr(data-language);
-	position: absolute;
-	top: 0.2rem;
-	right: 0.75rem;
-	font-family: var(--__sl-font);
-	font-size: var(--sl-text-xs);
-	letter-spacing: 0.05em;
-	color: var(--sl-color-gray-3);
-	pointer-events: none;
+.sidebar-content .group-label .large {
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+	color: var(--sl-color-gray-2);
 }
-/* room for it above the first line, which may reach the right edge */
-.expressive-code .frame:not(.has-title):not(.is-terminal) pre[data-language]:not([data-language='plaintext'], [data-language='txt']) {
-	padding-top: 1.25rem;
+.sidebar-content ul ul li {
+	border-inline-start: 0;
 }
-.expressive-code .frame:hover pre[data-language]::before,
-.expressive-code .frame:focus-within pre[data-language]::before {
-	visibility: hidden;
+.sidebar-content a {
+	border-radius: 0.25rem;
 }
-.expressive-code pre[data-language='plaintext']::before,
-.expressive-code pre[data-language='txt']::before {
-	display: none;
-}
-
-/* the current page in the sidebar: a rule on its left in the accent, not a filled block */
 .sidebar-content [aria-current='page'],
 .sidebar-content [aria-current='page']:hover,
 .sidebar-content [aria-current='page']:focus {
-	color: var(--sl-color-text-accent);
-	background-color: transparent;
-	box-shadow: inset 2px 0 0 var(--sl-color-text-accent);
-	border-radius: 0;
+	color: var(--sl-color-accent-high);
+	background-color: color-mix(in srgb, var(--sl-color-accent) 12%, transparent);
+	font-weight: 600;
+}
+:root:not([data-theme='light']) .sidebar-content [aria-current='page'] {
+	color: var(--sl-color-accent);
+}
+
+/*
+ * Code blocks: a sheet a step lighter than the page (lib/plugin.ts sets the frames), with a header
+ * strip naming the language that also holds the copy button, so on a phone the button never covers
+ * the code. Plain text (notebook output) gets no strip and a darker ground, like a cell's output.
+ */
+.expressive-code .frame:not(.has-title):not(.is-terminal) pre[data-language]:not([data-language='plaintext'], [data-language='txt'], [data-language='text'])::before {
+	content: attr(data-language);
+	position: absolute;
+	inset: 1px 1px auto;
+	height: 2rem;
+	padding-inline: 1rem;
+	display: flex;
+	align-items: center;
+	border-bottom: 1px solid var(--sl-color-hairline);
+	border-radius: 0.25rem 0.25rem 0 0;
+	font-family: var(--__sl-font);
+	font-size: var(--sl-text-xs);
+	letter-spacing: 0.04em;
+	color: var(--sl-color-gray-2);
+	pointer-events: none;
+}
+.expressive-code .frame:not(.has-title):not(.is-terminal) pre[data-language]:not([data-language='plaintext'], [data-language='txt'], [data-language='text']) {
+	padding-top: 2rem;
+}
+.expressive-code .frame:not(.has-title):not(.is-terminal):has(pre[data-language]:not([data-language='plaintext'], [data-language='txt'], [data-language='text'])) .copy {
+	inset-block-start: 1px;
+}
+.expressive-code .frame:not(.has-title):not(.is-terminal):has(pre[data-language]:not([data-language='plaintext'], [data-language='txt'], [data-language='text'])) .copy button {
+	width: 2rem;
+	height: 1.9rem;
+	opacity: 0.75;
+}
+.expressive-code .frame {
+	/* Starlight's code theme sets these per colour scheme on .expressive-code; the frame's own win */
+	--ec-frm-edBg: var(--mm-code-bg);
+	--ec-frm-trmBg: var(--mm-code-bg);
+	--ec-codeBg: var(--mm-code-bg);
+}
+.expressive-code pre:is([data-language='plaintext'], [data-language='txt'], [data-language='text']) {
+	background: var(--mm-output-bg);
+}
+/* the code on its own sheet, inline code quieter than Starlight's */
+.sl-markdown-content :not(pre, .expressive-code *) > code {
+	padding: 0.1em 0.3em;
+	border-radius: 0.2rem;
+	font-size: 0.9em;
 }
 
 /*
@@ -213,4 +224,179 @@ h1#_top,
 /* the header picture of the hero spans the viewport (components/Hero.astro); no sideways scroll for it */
 :root[data-has-hero] main {
 	overflow-x: clip;
+}
+
+/*
+ * The page as a sheet: no rules between the sidebar, the text and "On this page", and none under
+ * the title; the columns are set apart by space alone.
+ */
+@media (min-width: 50rem) {
+	.sidebar-pane {
+		border-inline-end: 0;
+	}
+}
+@media (min-width: 72rem) {
+	.right-sidebar {
+		border-inline-start: 0;
+	}
+}
+.content-panel + .content-panel {
+	border-top: 0;
+}
+.content-panel:first-of-type:not(:only-of-type) {
+	padding-bottom: 0;
+}
+
+/* running text keeps a book's measure; code, figures, tables and formulas take the whole column */
+.sl-markdown-content > :is(p, ul, ol, dl, blockquote, h1, h2, h3, h4, h5, h6, .sl-heading-wrapper, .starlight-aside, details) {
+	max-width: var(--mm-measure);
+}
+
+/* "On this page": a quiet label, the current section in the accent */
+.right-sidebar-panel h2 {
+	font-family: var(--__sl-font);
+	font-size: var(--sl-text-sm);
+	font-weight: 600;
+	color: var(--sl-color-gray-2);
+}
+.right-sidebar-panel a[aria-current='true'] {
+	font-weight: 600;
+}
+
+/* the search field of the header: a plain box on the page's paper */
+site-search > button[data-open-modal] {
+	border-color: var(--sl-color-hairline-light);
+	border-radius: 0.25rem;
+	background-color: var(--sl-color-black);
+	color: var(--sl-color-gray-3);
+}
+site-search > button[data-open-modal]:hover {
+	border-color: var(--sl-color-gray-4);
+	color: var(--sl-color-gray-2);
+}
+site-search > button[data-open-modal] kbd {
+	background-color: transparent;
+	font-family: var(--__sl-font-mono);
+}
+
+/* the header's bottom rule, the same hairline as the rest of the page */
+.page > .header {
+	border-bottom-color: var(--sl-color-hairline);
+}
+
+/* heading anchors: small, and faint on touch screens where they cannot hide until hovered */
+@media (hover: none) {
+	.sl-markdown-content .sl-heading-wrapper {
+		--sl-anchor-icon-size: 0.6em;
+	}
+	.sl-markdown-content .sl-anchor-link {
+		opacity: 0.35;
+	}
+}
+
+/*
+ * Asides as a note in a paper: a tinted box with a small label, no coloured bar on the left. The
+ * label keeps the colour of a caution or danger.
+ */
+.starlight-aside {
+	border-inline-start: 0;
+	border-radius: 0.25rem;
+	background-color: var(--sl-color-gray-6);
+	padding: 1rem 1.25rem;
+}
+.starlight-aside__title {
+	font-size: var(--sl-text-xs);
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--sl-color-text-accent);
+}
+.starlight-aside__title svg {
+	display: none;
+}
+.starlight-aside--caution .starlight-aside__title {
+	color: var(--sl-color-orange-high);
+}
+.starlight-aside--danger .starlight-aside__title {
+	color: var(--sl-color-red-high);
+}
+:root:not([data-theme='light']) .starlight-aside--caution .starlight-aside__title {
+	color: var(--sl-color-orange);
+}
+:root:not([data-theme='light']) .starlight-aside--danger .starlight-aside__title {
+	color: var(--sl-color-red);
+}
+
+/* previous / next: one ruled row, not two cards */
+.pagination-links {
+	padding-top: 1.5rem;
+	border-top: 1px solid var(--sl-color-hairline);
+}
+.pagination-links > a {
+	border: 0;
+	box-shadow: none;
+	padding: 0;
+}
+.pagination-links > a:hover {
+	border: 0;
+}
+.pagination-links > a .link-title {
+	font-size: var(--sl-text-lg);
+	font-weight: 600;
+}
+
+/*
+ * Home pages: the sections numbered like a paper's (01, 02, ...) and Starlight's cards as a ruled
+ * list without boxes or icons.
+ */
+:root[data-has-hero] .sl-markdown-content {
+	counter-reset: mm-section;
+}
+:root[data-has-hero] .sl-markdown-content h2 {
+	counter-increment: mm-section;
+}
+:root[data-has-hero] .sl-markdown-content h2::before {
+	content: counter(mm-section, decimal-leading-zero);
+	display: block;
+	margin-bottom: 0.25rem;
+	font-family: var(--__sl-font-mono);
+	font-size: var(--sl-text-sm);
+	font-weight: 400;
+	color: var(--sl-color-text-accent);
+}
+:root[data-has-hero] .sl-markdown-content > .sl-heading-wrapper:has(h2) {
+	margin-top: 3.5rem;
+	padding-top: 2rem;
+	border-top: 1px solid var(--sl-color-hairline);
+}
+.card-grid {
+	column-gap: 2.5rem;
+	row-gap: 0;
+}
+.card,
+.card:nth-child(n) {
+	--sl-card-border: transparent;
+	--sl-card-bg: transparent;
+	background-color: transparent;
+	border: 0;
+	border-top: 1px solid var(--sl-color-hairline-light);
+	border-radius: 0;
+	padding: 1.25rem 0;
+}
+.card .icon {
+	display: none;
+}
+.card .title {
+	font-size: var(--sl-text-lg);
+}
+.sl-link-card {
+	box-shadow: none;
+	border: 0;
+	border-top: 1px solid var(--sl-color-hairline-light);
+	border-radius: 0;
+	padding: 1rem 0;
+}
+.sl-link-card:hover {
+	background: transparent;
+	border-top-color: var(--sl-color-text-accent);
 }
