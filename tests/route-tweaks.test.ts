@@ -1,6 +1,6 @@
 // The home page's title, the "On this page" that only says "Overview", the page's breadcrumb.
 import { describe, expect, it } from 'vitest';
-import { breadcrumb, ledeOf, pageTitle, tocWorthShowing } from '../lib/route-tweaks.ts';
+import { breadcrumb, isApiPage, ledeOf, pageTitle, tocWorthShowing, withoutMembers } from '../lib/route-tweaks.ts';
 
 describe('pageTitle', () => {
 	it('names the home page once', () => {
@@ -18,6 +18,26 @@ describe('tocWorthShowing', () => {
 	it('keeps a list with headings', () => {
 		expect(tocWorthShowing([overview, { children: [] }])).toBe(true);
 		expect(tocWorthShowing([{ children: [overview] }])).toBe(true);
+	});
+});
+
+describe('API pages', () => {
+	it('knows the module pages by their path', () => {
+		expect(isApiPage('api/example_pkg')).toBe(true);
+		expect(isApiPage('api/example_pkg/grid')).toBe(true);
+		expect(isApiPage('guides/api-design')).toBe(false);
+	});
+	it('lists the classes and functions without their methods', () => {
+		const method = { slug: 'pkg.Grid.step', children: [] };
+		const items = [
+			{ slug: '_top', children: [] },
+			{ slug: 'pkg.Grid', children: [method] },
+		];
+		expect(withoutMembers(items)).toEqual([
+			{ slug: '_top', children: [] },
+			{ slug: 'pkg.Grid', children: [] },
+		]);
+		expect(items[1].children).toEqual([method]);
 	});
 });
 

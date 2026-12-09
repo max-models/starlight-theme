@@ -10,7 +10,7 @@ when it bumps its version.
 | `starlight-theme-init` | Sets up the docs of a project: `docs/`, the workflow, a Renovate config, Makefile targets |
 | `defineDocs()` | The whole `astro.config.mjs`: base path, KaTeX math (with macros), the theme, the API reference (starlight-pydocs) linked to the sibling projects, the link check, edit and GitHub links |
 | `theme()` Starlight plugin | The palette and the serif headings, a header with the wave logo and "max-models / <site>", a stable/dev switch, a row of section links, a projects menu and a colour-scheme button, page titles with their section and description, the home page hero, a footer in columns, a "Cite" page and a 404 page, the KaTeX styles, the favicon and a share image. Used by `defineDocs`, or on its own in a site with its own config |
-| `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `PageTitle`, `ThemeSelect`, `Footer`: Starlight's, replaced |
+| `components/` | `NotebookHeader`, `NotebookImage`, `RawHtml`, `PyVistaScene`: what the converted notebook pages use; `GalleryGrid`, `GalleryHeader`, `PlotlyFigure`: the gallery's (and the grid of the notebooks); `StartHere`: the list of links of a home page; `MethodCard`: one method card (see [Method cards](#method-cards)); `Header`, `Banner`, `Hero`, `SiteTitle`, `PageTitle`, `ThemeSelect`, `Search`, `Footer`: Starlight's, replaced |
 | `starlight-notebooks` | Executes `tutorials/*.ipynb` (or another directory) and converts them into MDX pages (`tools/notebooks.py`, optionally on several MPI ranks) |
 | `starlight-gallery` | Runs example scripts (matplotlib or Plotly) and turns them into a gallery: a grid of cards and one page per script with its docstring, interactive figure and code (`tools/gallery.py`) |
 | `starlight-check-mdx` | Compiles every MDX page in seconds, to find a broken conversion before the build |
@@ -102,6 +102,7 @@ Other options:
 | `methodcard` | `true` or `{ title, exclude }`: the [method cards](#method-cards) of the package, on its API pages and a catalogue page |
 | `shareImage` | `false` for no share image (`<base>/og.png`, the header picture with the title and description, for link previews) |
 | `colorScheme` | The colours of a first visit: `'light'` (default, the paper palette) or `'auto'`, the reader's system setting. The button in the header still moves a reader through light, dark and auto |
+| `searchProjects` | `false` to search the site alone; by default the search also finds the pages of the other projects of the menu (see [Search](#search)) |
 
 and `starlight` / `astro` for anything else, merged over the result, e.g.
 `astro: { redirects: { '/tutorials/': '/guides/' } }` (site-root paths; `defineDocs` adds the base
@@ -192,7 +193,8 @@ its own).
 - The sidebar groups are in sentence case without a guide line, the current page on a tinted
   ground; no rules separate the sidebar, the text and "On this page".
 - "On this page" is left out where it would list only "Overview", so the text and the code get
-  its width. The home page's title in the browser is the site's name alone.
+  its width; on the API pages it lists the classes and functions, not their methods. The home
+  page's title in the browser is the site's name alone.
 - Asides are a tinted box with a small label (no coloured bar), previous/next one ruled row, the
   notebook header a line of links.
 
@@ -225,6 +227,17 @@ and the owner on GitHub). The sibling sites are in the header's "Projects" menu.
 
 The share image `<base>/og.png` (1200 x 630, with `og:image` and `twitter:card` in every page's
 head) is what GitHub, Slack and Mattermost show for a link to the site.
+
+### Search
+
+The search of a site also finds the pages of the other projects of the menu (the list in
+`lib/projects.ts`): a build merges their Pagefind indexes into its own (`pagefind.mergeIndex`), and
+each of their results names its project ("Halo exchange · mpiarray"). The site's own results count
+four times as much (`SIBLING_WEIGHT` in `lib/search-sites.ts`), so they come first when they match
+as well. Pagefind gives up on the whole search when one merged index fails to load, so the build
+merges only the indexes that load and come from the same Pagefind release (major and minor) as
+its own, and logs how many: a project without a site yet, or one built with another Pagefind, is
+left out until the next build. `searchProjects: false` turns this off; `npm run dev` has no search.
 
 ### The projects menu
 
@@ -658,9 +671,11 @@ npm test                                     # npm run test:js (vitest) and test
 
 `DOCS_CHANNEL=dev npm run build` builds the example as the dev site at `/starlight-theme/dev/`.
 
-`npm run test:visual` compares screenshots of the example site (home, installation and gallery, light
-and dark, and a phone) with the ones in `tests/visual/screenshots/` (Playwright; CI runs it in
-`test_visual.yml`). Build the site first without executing the notebooks and scripts (`npm run
+`npm run test:visual` compares screenshots of the example site (home, installation, gallery,
+notebook and 404 page, light and dark, and a phone) with the ones in `tests/visual/screenshots/`,
+and checks its pages and the search in both colour schemes with axe for WCAG 2.2 A and AA
+(`tests/visual/accessibility.spec.ts`: contrast, names of links and buttons, landmarks; a failure
+lists the elements). Playwright; CI runs both in `test_visual.yml`. Build the site first without executing the notebooks and scripts (`npm run
 notebooks -w example/docs -- clean` and `npm run gallery -w example/docs -- clean` undo that), as CI
 does. After a deliberate change of the look, `npm run test:visual -- --update-snapshots` writes new
 images: look at them, and commit them with the change, so the review shows the difference.

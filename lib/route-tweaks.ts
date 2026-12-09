@@ -14,6 +14,19 @@ export function tocWorthShowing(items: TocItem[]): boolean {
 	return items.length > 1 || items.some((item) => item.children.length > 0);
 }
 
+/** Whether the page is one of the API reference's module pages (starlight-pydocs). */
+export function isApiPage(id: string): boolean {
+	return id === 'api' || id.startsWith('api/');
+}
+
+/**
+ * The "On this page" of an API page: its classes and functions without their methods, which
+ * made it hundreds of entries long; the methods stay a click away under their class.
+ */
+export function withoutMembers<T extends TocItem>(items: T[]): T[] {
+	return items.map((item) => ({ ...item, children: [] }));
+}
+
 interface SidebarLink {
 	type: 'link';
 	label: string;

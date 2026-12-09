@@ -118,6 +118,8 @@ export interface DocsOptions {
 	shareImage?: boolean;
 	/** The colours of a first visit: `'light'` (default) or `'auto'`, the reader's system setting. */
 	colorScheme?: 'light' | 'auto';
+	/** `false` to search this site alone, not the other projects of the menu too (see the theme plugin). */
+	searchProjects?: boolean;
 	/** Merged over the Starlight config (plugins are appended to the theme's). */
 	starlight?: Partial<StarlightUserConfig>;
 	/**
@@ -189,6 +191,7 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 			shareImage: options.shareImage,
 			math: options.math,
 			colorScheme: options.colorScheme,
+			searchProjects: options.searchProjects,
 		}),
 	];
 	if (pkg) {
@@ -291,6 +294,10 @@ export default function defineDocs(options: DocsOptions): AstroUserConfig {
 		site: `https://${owner}.github.io`,
 		base,
 		markdown: {
+			// the colours of the API reference's signatures (starlight-pydocs highlights them with
+			// Shiki; the code blocks have Expressive Code's): GitHub's light theme has token colours
+			// under 4.5:1 on the paper, its high-contrast variant none
+			shikiConfig: { themes: { light: 'github-light-high-contrast', dark: 'github-dark' } },
 			// $...$ and $$...$$ math in Markdown and MDX pages, rendered with KaTeX at build time
 			processor: unified({
 				// an image x.png with an x.dark.png next to it shows that in dark mode (lib/dark-images.ts)
