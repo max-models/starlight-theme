@@ -1,5 +1,5 @@
 // Screenshots of the example site, compared with the ones in tests/visual/ (npm run test:visual),
-// so a change of the look shows up in review. Build the site first (npm run build, without
+// so a change of the look shows up in review, and the accessibility check of its pages (axe). Build the site first (npm run build, without
 // executing the notebooks and scripts, as CI does); after a deliberate change, update the images
 // with `npm run test:visual -- --update-snapshots` and look at them before committing.
 import { defineConfig } from '@playwright/test';

@@ -46,3 +46,13 @@ export function menuEntries(projects: unknown, owner: string, repo: string): Men
 		current: project.repo === repo && (project.owner ?? 'max-models') === owner,
 	}));
 }
+
+/** The project a search result from another site belongs to: the menu entry whose address starts its URL. */
+export function projectOf(url: string, entries: { title: string; href: string; current?: boolean }[]): string | undefined {
+	let best: { title: string; href: string } | undefined;
+	for (const entry of entries) {
+		if (entry.current || !url.startsWith(entry.href)) continue;
+		if (!best || entry.href.length > best.href.length) best = entry;
+	}
+	return best?.title;
+}

@@ -10,6 +10,7 @@ import type { ViteUserConfig } from 'astro';
 import type { Citation, License } from './citation.ts';
 import { menuEntries, PROJECTS_URL, type MenuEntry, type Project } from './project-menu.ts';
 import { projects as defaultProjects } from './projects.ts';
+import { mergeableIndexes, pagefindVersion } from './search-sites.ts';
 import type { ReleaseSource } from './release.ts';
 import { githubRepository, resolveSource, type Source, type SourceOptions } from './source.ts';
 
@@ -80,6 +81,13 @@ export interface ThemeOptions {
 	 * reader's system setting. The theme menu still offers all three.
 	 */
 	colorScheme?: 'light' | 'auto';
+	/**
+	 * Search the other projects of the menu too: their Pagefind indexes merged into the site's own
+	 * search, their results ranked below the site's and labelled with the project (components/
+	 * Search.astro). Default true;
+	 * only in a build, and only the indexes that load (see lib/search-sites.ts).
+	 */
+	searchProjects?: boolean;
 }
 
 /** What `virtual:starlight-theme/config` exports. */
@@ -160,7 +168,7 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 	return {
 		name: '@max-models/starlight-theme',
 		hooks: {
-			'config:setup'({ config: starlight, astroConfig, updateConfig, addIntegration, addRouteMiddleware }) {
+			async 'config:setup'({ config: starlight, astroConfig, command, updateConfig, addIntegration, addRouteMiddleware, logger }) {
 				const title = typeof starlight.title === 'string' ? starlight.title : (Object.values(starlight.title ?? {})[0] ?? '');
 				config.site = { title, description: starlight.description ?? '' };
 				config.logo &&= starlight.logo === undefined;
@@ -215,10 +223,22 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 						Footer: '@max-models/starlight-theme/components/Footer.astro',
 						PageTitle: '@max-models/starlight-theme/components/PageTitle.astro',
 						ThemeSelect: '@max-models/starlight-theme/components/ThemeSelect.astro',
+						Search: '@max-models/starlight-theme/components/Search.astro',
 						ThemeProvider: '@max-models/starlight-theme/components/ThemeProvider.astro',
 						...starlight.components,
 					},
 				});
+				// search across the projects: the sibling sites' indexes that load
+				if (command === 'build' && options.searchProjects !== false && starlight.pagefind !== false) {
+					const own = typeof starlight.pagefind === 'object' ? starlight.pagefind : {};
+					const version = pagefindVersion(fileURLToPath(astroConfig.root));
+					const siblings = config.projects.filter((entry) => !entry.current).map((entry) => ({ url: entry.href }));
+					const merged = version && !own.mergeIndex ? await mergeableIndexes(siblings, version) : [];
+					if (merged.length > 0) {
+						updateConfig({ pagefind: { ...own, mergeIndex: merged } });
+						logger.info(`search: ${merged.length} of ${siblings.length} other projects merged`);
+					}
+				}
 				// the home page's title, no one-entry "On this page", and in the dev build the hero and
 				// prev/next links of the frontmatter into /<repo>/dev/
 				addRouteMiddleware({ entrypoint: '@max-models/starlight-theme/route-middleware' });

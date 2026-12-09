@@ -1,0 +1,54 @@
+---
+// Starlight's search, with the project named on each result from another site (the indexes of the
+// sibling sites are merged in a build, see lib/search-sites.ts). The theme plugin replaces
+// Starlight's Search with this one.
+import Default from '@astrojs/starlight/components/Search.astro';
+---
+
+<Default />
+
+<script>
+	import theme from 'virtual:starlight-theme/config';
+	import { projectOf } from '../lib/project-menu.ts';
+
+	const results = document.getElementById('starlight__search');
+
+	// Pagefind renders the results itself and reuses their elements, so the labels follow its changes
+	function label() {
+		if (!results) return;
+		const links = results.querySelectorAll<HTMLAnchorElement>(
+			'.pagefind-ui__result > .pagefind-ui__result-inner > .pagefind-ui__result-title > .pagefind-ui__result-link',
+		);
+		for (const link of links) {
+			const title = link.parentElement!;
+			const project = projectOf(link.href, theme.projects);
+			let tag = title.querySelector<HTMLElement>(':scope > .mm-project');
+			if (!project) {
+				tag?.remove();
+				continue;
+			}
+			if (!tag) {
+				tag = document.createElement('span');
+				tag.className = 'mm-project';
+				title.append(tag);
+			}
+			if (tag.textContent !== project) tag.textContent = project;
+		}
+	}
+
+	if (results) new MutationObserver(label).observe(results, { childList: true, subtree: true });
+</script>
+
+<style>
+	@layer starlight.core {
+		:global(#starlight__search .mm-project) {
+			margin-inline-start: 0.5rem;
+			font-size: var(--sl-text-xs);
+			font-weight: 400;
+			color: var(--sl-color-gray-2);
+		}
+		:global(#starlight__search .mm-project)::before {
+			content: '· ';
+		}
+	}
+</style>

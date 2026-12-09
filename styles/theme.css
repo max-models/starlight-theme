@@ -62,22 +62,22 @@
 
 :root[data-theme='light'] {
 	--sl-color-accent-low: #d9efee;
-	--sl-color-accent: #087f7b;
+	--sl-color-accent: #077773;
 	--sl-color-accent-high: #05504d;
 	--sl-color-white: #10222d;
 	--sl-color-text: #10222d;
-	--sl-color-text-accent: #087f7b;
+	--sl-color-text-accent: #077773;
 	--sl-color-text-invert: #f5f2e8;
 	--sl-color-bg: #f5f2e8;
 	--sl-color-bg-nav: #f5f2e8;
 	--sl-color-bg-sidebar: #f5f2e8;
 	--sl-color-bg-inline-code: #e8e5dc;
-	--sl-color-bg-accent: #087f7b;
+	--sl-color-bg-accent: #077773;
 	--sl-color-hairline-light: rgba(16, 34, 45, 0.2);
 	--sl-color-hairline: rgba(16, 34, 45, 0.12);
 	--sl-color-hairline-shade: #e8e5dc;
 	--sl-color-gray-2: #52646b;
-	--sl-color-gray-3: #6c7d83;
+	--sl-color-gray-3: #5f6f74;
 	--sl-color-gray-4: #8b9aa0;
 	--sl-color-gray-5: #d3cfc3;
 	--sl-color-gray-6: #e8e5dc;
@@ -98,6 +98,20 @@
 }
 
 /* API reference: a hidden Markdown heading above an <Autodoc> block feeds "On this page". */
+/* the API reference's signatures on the code blocks' ground (starlight-pydocs puts them on gray-6,
+   where the accent of the linked names falls under 4.5:1), and its muted text in gray-2 */
+:root {
+	--pyd-surface: var(--mm-code-bg);
+	--pyd-text-muted: var(--sl-color-gray-2);
+}
+
+/* linked code on the light inline-code ground: the darker accent, as the accent itself falls under
+   4.5:1 there */
+:root[data-theme='light'] a > code,
+:root[data-theme='light'] :not(pre) > code a {
+	color: var(--sl-color-accent-high);
+}
+
 .sl-markdown-content .sl-heading-wrapper:has(+ section.pyd-member) {
 	position: absolute;
 	width: 1px;
