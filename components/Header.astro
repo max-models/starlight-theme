@@ -31,11 +31,26 @@ const versionLinks = versions
 <div class="header">
 	<div class="title-wrapper sl-flex">
 		<SiteTitle />
+		{
+			versionLinks.length > 0 && (
+				<nav class="versions sl-hidden md:sl-flex" aria-label="Version">
+					{versionLinks.map((link) => (
+						<a href={link.href} class:list={{ current: link.current }} aria-current={link.current ? 'page' : undefined}>
+							{link.name}
+						</a>
+					))}
+				</nav>
+			)
+		}
 	</div>
 	<nav class="topnav sl-hidden md:sl-flex" aria-label="Primary">
 		{
 			navLinks.map((link) => (
-				<a href={link.href} class:list={['topnav-link', { current: isCurrent(link.section) }]}>
+				<a
+					href={link.href}
+					class:list={['topnav-link', { current: isCurrent(link.section) }]}
+					aria-current={isCurrent(link.section) ? 'true' : undefined}
+				>
 					{link.label}
 				</a>
 			))
@@ -45,17 +60,6 @@ const versionLinks = versions
 		{shouldRenderSearch && <Search />}
 	</div>
 	<div class="sl-hidden md:sl-flex print:hidden right-group">
-		{
-			versionLinks.length > 0 && (
-				<nav class="versions" aria-label="Version">
-					{versionLinks.map((link) => (
-						<a href={link.href} class:list={{ current: link.current }} aria-current={link.current ? 'page' : undefined}>
-							{link.name}
-						</a>
-					))}
-				</nav>
-			)
-		}
 		{
 			(theme.projects.length > 0 || theme.projectsUrl) && (
 				<details
@@ -158,6 +162,8 @@ const versionLinks = versions
 		}
 
 		.title-wrapper {
+			align-items: center;
+			gap: 1rem;
 			overflow: clip;
 			padding: 0.25rem;
 			margin: -0.25rem;
@@ -175,12 +181,11 @@ const versionLinks = versions
 
 		.topnav-link {
 			font-size: var(--sl-text-sm);
-			font-weight: 600;
+			font-weight: 400;
 			text-decoration: none;
 			white-space: nowrap;
 			color: var(--sl-color-gray-2);
 			padding-block: 0.25rem;
-			border-bottom: 2px solid transparent;
 		}
 
 		.topnav-link:hover {
@@ -188,8 +193,8 @@ const versionLinks = versions
 		}
 
 		.topnav-link.current {
-			color: var(--sl-color-text-accent);
-			border-bottom-color: var(--sl-color-text-accent);
+			color: var(--sl-color-white);
+			font-weight: 600;
 		}
 
 		.right-group,
@@ -199,16 +204,16 @@ const versionLinks = versions
 		}
 
 		.versions {
-			display: flex;
+			flex-shrink: 0;
 			border: 1px solid var(--sl-color-hairline-light);
 			border-radius: 0.25rem;
 			overflow: hidden;
+			font-family: var(--__sl-font-mono);
 			font-size: var(--sl-text-xs);
-			font-weight: 600;
 		}
 
 		.versions a {
-			padding: 0.15rem 0.5rem;
+			padding: 0.05rem 0.45rem;
 			color: var(--sl-color-gray-2);
 			text-decoration: none;
 		}
@@ -230,7 +235,6 @@ const versionLinks = versions
 		.projects-menu summary {
 			cursor: pointer;
 			list-style: none;
-			font-weight: 600;
 			color: var(--sl-color-gray-2);
 			white-space: nowrap;
 		}

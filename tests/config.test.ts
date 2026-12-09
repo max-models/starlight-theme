@@ -213,7 +213,8 @@ describe('stable and dev builds', () => {
 		const setup = runTheme(plugin);
 		expect(setup.virtual.branch).toBe('release');
 		expect(setup.virtual.versions.current).toBe('stable');
-		expect(setup.middleware).toEqual([]);
+		// the middleware of every site (title, "On this page"); it rebases only in the dev build
+		expect(setup.middleware).toEqual([{ entrypoint: '@max-models/starlight-theme/route-middleware' }]);
 	});
 
 	it('rejects an unknown channel', () => {

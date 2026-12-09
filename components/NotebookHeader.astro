@@ -1,5 +1,5 @@
 ---
-// The strip at the top of a tutorial page: download the notebook, open it in its source, and run it
+// The line of links at the top of a tutorial page: download the notebook, open it in its source, and run it
 // in Colab or Binder if the site asks for that (`launch` of defineDocs); written by the
 // starlight-notebooks tool.
 import theme from 'virtual:starlight-theme/config';
@@ -63,28 +63,26 @@ const notes = {
 </script>
 
 <style>
+	/* a quiet row of links under the title, as a paper's "code and data" line, not a row of buttons */
 	.notebook-header {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.6rem 0.8rem;
-		margin-block: 0 1.5rem;
+		align-items: baseline;
+		gap: 0.4rem 1.25rem;
+		margin-block: 0 1.75rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid var(--sl-color-hairline);
 		font-size: var(--sl-text-sm);
 	}
 	.notebook-button {
-		padding: 0.35rem 0.9rem;
-		border: 1px solid var(--sl-color-text-accent);
-		border-radius: 0.25rem;
-		background: var(--sl-color-text-accent);
-		color: var(--sl-color-text-invert);
-		text-decoration: none;
-		font-weight: 600;
-	}
-	.notebook-button.secondary {
-		background: transparent;
 		color: var(--sl-color-text-accent);
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.notebook-button:hover {
+		text-decoration: underline;
 	}
 	.notebook-note {
-		color: var(--sl-color-gray-3);
+		color: var(--sl-color-gray-2);
 	}
 </style>

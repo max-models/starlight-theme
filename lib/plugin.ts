@@ -188,7 +188,8 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 						...(starlight.customCss ?? []),
 					],
 					// quiet code frames: hairline borders, no shadow, and shell commands in a plain
-					// frame rather than a terminal window with three dots; a site's own settings win
+					// frame rather than a terminal window with three dots (the background is set in
+					// styles/theme.css); a site's own settings win
 					...(starlight.expressiveCode === false
 						? {}
 						: {
@@ -212,14 +213,15 @@ export default function theme(options: ThemeOptions): StarlightPlugin {
 						Hero: '@max-models/starlight-theme/components/Hero.astro',
 						SiteTitle: '@max-models/starlight-theme/components/SiteTitle.astro',
 						Footer: '@max-models/starlight-theme/components/Footer.astro',
+						PageTitle: '@max-models/starlight-theme/components/PageTitle.astro',
+						ThemeSelect: '@max-models/starlight-theme/components/ThemeSelect.astro',
 						ThemeProvider: '@max-models/starlight-theme/components/ThemeProvider.astro',
 						...starlight.components,
 					},
 				});
-				// the dev build: hero and prev/next links of the frontmatter into /<repo>/dev/
-				if (config.versions?.current === 'dev') {
-					addRouteMiddleware({ entrypoint: '@max-models/starlight-theme/route-middleware' });
-				}
+				// the home page's title, no one-entry "On this page", and in the dev build the hero and
+				// prev/next links of the frontmatter into /<repo>/dev/
+				addRouteMiddleware({ entrypoint: '@max-models/starlight-theme/route-middleware' });
 				addIntegration({
 					name: '@max-models/starlight-theme/config',
 					hooks: {

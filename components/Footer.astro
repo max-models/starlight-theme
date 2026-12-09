@@ -1,65 +1,91 @@
 ---
-// Starlight's footer (edit link, last updated, previous/next), then a line naming the project family
-// with links to the sibling sites, the license and the "Cite" page. The theme plugin replaces Footer
-// with this one.
+// Starlight's footer (edit link, last updated, previous/next), then the site's footer in columns: the
+// project and its description, its links (source, license, "Cite"), and the family of projects. The
+// sibling sites are in the header's "Projects" menu, so the footer only links the family's page.
+// The theme plugin replaces Footer with this one.
 import Default from '@astrojs/starlight/components/Footer.astro';
 import theme from 'virtual:starlight-theme/config';
 import { withBase } from '../utils/base';
 
-const siblings = theme.projects.filter((project) => !project.current);
+const { siteTitle } = Astro.locals.starlightRoute;
+const owner = theme.repository.split('/')[0];
+const links = [
+	theme.source && { label: `Source on ${theme.source.label}`, href: theme.source.url },
+	theme.github && { label: 'Releases', href: `https://github.com/${theme.github}/releases` },
+	theme.license && { label: `${theme.license.name} license`, href: theme.license.href },
+	theme.citation && { label: 'Cite', href: withBase('/cite/') },
+].filter((link): link is { label: string; href: string | undefined } => Boolean(link));
 ---
 
 <Default />
-<div class="family" data-pagefind-ignore>
-	<p class="about">
-		<a href={theme.family.href}>Part of the {theme.family.name}</a>
-		{theme.license && (theme.license.href ? <a href={theme.license.href}>{theme.license.name} license</a> : <span>{theme.license.name} license</span>)}
-		{theme.citation && <a href={withBase('/cite/')}>Cite</a>}
-		{theme.source && <a href={theme.source.url}>Source on {theme.source.label}</a>}
-	</p>
+<div class="site-footer not-content" data-pagefind-ignore>
+	<div class="about">
+		<p class="name">{siteTitle}</p>
+		{theme.site.description && <p class="description">{theme.site.description}</p>}
+	</div>
 	{
-		siblings.length > 0 && (
-			<nav class="siblings" aria-label="Other projects">
-				{siblings.map((project) => (
-					<a href={project.href} title={project.description || undefined}>
-						{project.title}
-					</a>
-				))}
+		links.length > 0 && (
+			<nav aria-label="Project">
+				<p class="heading">Project</p>
+				{links.map((link) => (link.href ? <a href={link.href}>{link.label}</a> : <span>{link.label}</span>))}
 			</nav>
 		)
 	}
+	<nav aria-label={theme.family.name}>
+		<p class="heading">{owner}</p>
+		<a href={theme.family.href}>All projects</a>
+		<a href={`https://github.com/${owner}`}>{owner} on GitHub</a>
+	</nav>
 </div>
 
 <style>
-	.family {
-		display: flex;
-		flex-direction: column;
-		gap: 0.75rem;
-		margin-top: 3rem;
-		padding-top: 1.5rem;
-		border-top: 1px solid var(--sl-color-hairline);
-		font-size: var(--sl-text-xs);
-		color: var(--sl-color-gray-3);
+	.site-footer {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+		gap: 1.5rem 2rem;
+		margin-top: 2.5rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-2);
 	}
-	.about,
-	.siblings {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.25rem 1.25rem;
+	.about {
+		grid-column: span 2;
+	}
+	@media (max-width: 40rem) {
+		.about {
+			grid-column: auto;
+		}
+	}
+	p {
 		margin: 0;
 	}
-	.siblings {
-		gap: 0.25rem 1rem;
+	.name {
+		font-weight: 700;
+		color: var(--sl-color-white);
+	}
+	.description {
+		margin-top: 0.4rem;
+		max-width: 32rem;
+		line-height: 1.5;
+	}
+	nav {
+		display: flex;
+		flex-direction: column;
+		gap: 0.35rem;
+	}
+	.heading {
+		margin-bottom: 0.25rem;
+		font-size: var(--sl-text-xs);
+		font-weight: 600;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--sl-color-gray-2);
 	}
 	a {
 		color: var(--sl-color-gray-2);
 		text-decoration: none;
 	}
 	a:hover {
-		color: var(--sl-color-accent);
-	}
-	.about a:first-child {
-		font-weight: 600;
-		color: var(--sl-color-text);
+		color: var(--sl-color-text-accent);
+		text-decoration: underline;
 	}
 </style>
